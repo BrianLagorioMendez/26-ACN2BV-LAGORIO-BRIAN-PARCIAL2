@@ -37,7 +37,7 @@ body { font-family: 'Courier New', Courier, monospace, sans-serif; background-co
 .post-titulo { color: #2c3e50; margin-bottom: 10px; }
 .post-contenido { color: #34495e; margin-bottom: 15px; }
 .post-contenido-completo { color: #2c3e50; margin: 15px 0; font-size: 1.1rem; }
-.post-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ecf0f1; padding-top: 10px; font-size: 0.85rem; }
+.post-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ecf0f1; padding-top: 10px; font-size: 0.85rem; flex-wrap: wrap; gap: 8px; }
 
 .btn-link { color: #2980b9; font-weight: bold; }
 .btn-editar { color: #d35400; font-weight: bold; }
@@ -47,19 +47,48 @@ body { font-family: 'Courier New', Courier, monospace, sans-serif; background-co
 .seccion-comentarios h3 { color: #2c3e50; margin-bottom: 15px; }
 .form-comentario { margin-bottom: 25px; }
 .lista-comentarios { display: flex; flex-direction: column; gap: 15px; }
-.item-comentario { background: #f8f9fa; padding: 15px; border-radius: 4px; border-left: 2px solid #2980b9; }
+.item-comentario, .comentario-card { background: #f8f9fa; padding: 15px; border-radius: 4px; border-left: 2px solid #2980b9; }
 .com-header { display: flex; justify-content: space-between; font-size: 0.85rem; color: #2c3e50; margin-bottom: 5px; }
 .com-fecha { color: #7f8c8d; }
 
 .formulario { background: #fff; padding: 25px; border-radius: 6px; max-width: 550px; border: 1px solid #bdc3c7; }
 .campo { margin-bottom: 18px; }
 .campo label { display: block; margin-bottom: 6px; color: #2c3e50; font-weight: bold; }
-.campo input[type="text"], .campo input[type="email"], .campo input[type="password"], .campo select, .campo textarea { width: 100%; padding: 10px; background: #fff; border: 1px solid #bdc3c7; color: #333; border-radius: 4px; }
+.campo input[type="text"], .campo input[type="email"], .campo input[type="password"], .campo input[type="file"], .campo select, .campo textarea { width: 100%; padding: 10px; background: #fff; border: 1px solid #bdc3c7; color: #333; border-radius: 4px; }
 .campo-checkbox label { font-weight: normal; cursor: pointer; color: #2c3e50; }
 
-.btn { background: #d35400; color: #fff; padding: 10px 18px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn { background: #d35400; color: #fff; padding: 10px 18px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; font-family: inherit; }
 .btn:hover { background: #e67e22; }
 .btn-secundario { background: #7f8c8d; color: #fff; }
+.btn-peligro { background: #c0392b; color: #fff; }
+.btn-peligro:hover { background: #e74c3c; }
+.btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+
+.form-inline { display: inline; }
+.btn-link-eliminar { background: none; border: none; color: #c0392b; font-family: inherit; font-size: inherit; font-weight: bold; cursor: pointer; padding: 0; }
+.btn-link-eliminar:hover { text-decoration: underline; }
+
+.post-detalle { background: #fff; padding: 25px; border-radius: 6px; border: 1px solid #e1e8ed; }
+.post-autor { color: #7f8c8d; font-size: 0.9rem; margin: 8px 0 15px; }
+.post-cuerpo { color: #2c3e50; margin-bottom: 20px; }
+.post-acciones { display: flex; gap: 10px; border-top: 1px solid #ecf0f1; padding-top: 15px; }
+.post-imagen { max-width: 100%; max-height: 420px; border-radius: 6px; margin: 15px 0; border: 1px solid #bdc3c7; display: block; }
+.post-thumb { max-width: 100%; max-height: 220px; border-radius: 4px; margin-bottom: 12px; object-fit: cover; }
+
+.paginacion { display: flex; justify-content: center; gap: 8px; margin-top: 25px; flex-wrap: wrap; }
+.paginacion a, .paginacion span { padding: 8px 14px; background: #fff; border: 1px solid #bdc3c7; color: #2c3e50; text-decoration: none; border-radius: 4px; }
+.paginacion span.activa { background: #d35400; color: #fff; font-weight: bold; border-color: #d35400; }
+
+.tabla-responsive { overflow-x: auto; margin-top: 15px; }
+.tabla-admin { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #bdc3c7; }
+.tabla-admin th, .tabla-admin td { padding: 12px; text-align: left; border-bottom: 1px solid #e1e8ed; }
+.tabla-admin th { background: #2c3e50; color: #fff; }
+.badge-estado { padding: 3px 8px; border-radius: 3px; font-size: 0.8rem; font-weight: bold; }
+.badge-admin { background: #d35400; color: #fff; }
+.badge-user { background: #2980b9; color: #fff; }
+.badge-activo { background: #d4edda; color: #155724; }
+.badge-baneado { background: #f8d7da; color: #721c24; }
+.grid-dos-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
 
 .alerta { padding: 12px; margin-bottom: 20px; border-radius: 4px; }
 .alerta-exito { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
