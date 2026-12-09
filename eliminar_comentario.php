@@ -2,19 +2,27 @@
 require_once 'includes/conexion.php';
 require_once 'includes/auth.php';
 
-$id_comentario = $_GET['id'] ?? 0;
-$post_id = $_GET['post_id'] ?? 0;
-$es_admin = (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $_SESSION['flash_mensaje'] = "Método no permitido.";
+    $_SESSION['flash_tipo'] = "error";
+    header("Location: index.php");
+    exit();
+}
+
+$id_comentario = (int)($_POST['id'] ?? 0);
+$post_id = (int)($_POST['post_id'] ?? 0);
+$es_admin = (($_SESSION['usuario_rol'] ?? 'user') === 'admin');
+$usuario_id = (int)$_SESSION['usuario_id'];
 
 if ($id_comentario > 0) {
     if ($es_admin) {
-        $sql = "DELETE FROM comentarios WHERE id = ?";
+        $sql = "UPDATE comentarios SET eliminado = 1 WHERE id = ? AND eliminado = 0";
         $stmt = mysqli_prepare($conexion, $sql);
         mysqli_stmt_bind_param($stmt, "i", $id_comentario);
     } else {
-        $sql = "DELETE FROM comentarios WHERE id = ? AND usuario_id = ?";
+        $sql = "UPDATE comentarios SET eliminado = 1 WHERE id = ? AND usuario_id = ? AND eliminado = 0";
         $stmt = mysqli_prepare($conexion, $sql);
-        mysqli_stmt_bind_param($stmt, "ii", $id_comentario, $_SESSION['usuario_id']);
+        mysqli_stmt_bind_param($stmt, "ii", $id_comentario, $usuario_id);
     }
 
     if (mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) > 0) {

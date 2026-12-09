@@ -1,21 +1,20 @@
 <?php
 require_once 'includes/conexion.php';
 require_once 'includes/auth.php';
-require_once 'includes/nav.php';
 
-$id_post = $_GET['id'] ?? 0;
-$es_admin = (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin');
+$id_post = (int)($_GET['id'] ?? 0);
+$es_admin = (($_SESSION['usuario_rol'] ?? 'user') === 'admin');
+$usuario_id = (int)$_SESSION['usuario_id'];
 $errores = [];
 
-// 1. Verificar existencia y propiedad (o rol admin)
 if ($es_admin) {
-    $sql = "SELECT * FROM publicaciones WHERE id = ?";
+    $sql = "SELECT * FROM publicaciones WHERE id = ? AND eliminado = 0";
     $stmt = mysqli_prepare($conexion, $sql);
     mysqli_stmt_bind_param($stmt, "i", $id_post);
 } else {
-    $sql = "SELECT * FROM publicaciones WHERE id = ? AND usuario_id = ?";
+    $sql = "SELECT * FROM publicaciones WHERE id = ? AND usuario_id = ? AND eliminado = 0";
     $stmt = mysqli_prepare($conexion, $sql);
-    mysqli_stmt_bind_param($stmt, "ii", $id_post, $_SESSION['usuario_id']);
+    mysqli_stmt_bind_param($stmt, "ii", $id_post, $usuario_id);
 }
 
 mysqli_stmt_execute($stmt);
@@ -30,23 +29,30 @@ if (!$post) {
     exit();
 }
 
-// 2. Procesar actualización
+// Cargar temáticas activas (o la temática actual del post)
+$sql_tem = "SELECT id, nombre FROM tematicas WHERE activa = 1 OR id = ? ORDER BY nombre ASC";
+$stmt_tem = mysqli_prepare($conexion, $sql_tem);
+$tem_actual_id = (int)$post['tematica_id'];
+mysqli_stmt_bind_param($stmt_tem, "i", $tem_actual_id);
+mysqli_stmt_execute($stmt_tem);
+$res_tem = mysqli_stmt_get_result($stmt_tem);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $titulo = trim($_POST['titulo'] ?? '');
-    $categoria = trim($_POST['categoria'] ?? '');
+    $tematica_id = (int)($_POST['tematica_id'] ?? 0);
     $contenido = trim($_POST['contenido'] ?? '');
 
-    if (empty($titulo) || empty($categoria) || empty($contenido)) {
+    if (empty($titulo) || $tematica_id <= 0 || empty($contenido)) {
         $errores[] = "Todos los campos son obligatorios.";
     } else {
         if ($es_admin) {
-            $sql_upd = "UPDATE publicaciones SET titulo = ?, categoria = ?, contenido = ? WHERE id = ?";
+            $sql_upd = "UPDATE publicaciones SET titulo = ?, tematica_id = ?, contenido = ? WHERE id = ? AND eliminado = 0";
             $stmt_upd = mysqli_prepare($conexion, $sql_upd);
-            mysqli_stmt_bind_param($stmt_upd, "sssi", $titulo, $categoria, $contenido, $id_post);
+            mysqli_stmt_bind_param($stmt_upd, "sisi", $titulo, $tematica_id, $contenido, $id_post);
         } else {
-            $sql_upd = "UPDATE publicaciones SET titulo = ?, categoria = ?, contenido = ? WHERE id = ? AND usuario_id = ?";
+            $sql_upd = "UPDATE publicaciones SET titulo = ?, tematica_id = ?, contenido = ? WHERE id = ? AND usuario_id = ? AND eliminado = 0";
             $stmt_upd = mysqli_prepare($conexion, $sql_upd);
-            mysqli_stmt_bind_param($stmt_upd, "sssii", $titulo, $categoria, $contenido, $id_post, $_SESSION['usuario_id']);
+            mysqli_stmt_bind_param($stmt_upd, "sisii", $titulo, $tematica_id, $contenido, $id_post, $usuario_id);
         }
 
         if (mysqli_stmt_execute($stmt_upd)) {
@@ -60,7 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         mysqli_stmt_close($stmt_upd);
     }
+
+    $post['titulo'] = $titulo;
+    $post['tematica_id'] = $tematica_id;
+    $post['contenido'] = $contenido;
 }
+
+require_once 'includes/header.php';
+require_once 'includes/nav.php';
 ?>
 
 <h2>Editar Publicación</h2>
@@ -78,13 +91,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <div class="campo">
-        <label for="categoria">Categoría:</label>
-        <select id="categoria" name="categoria" required>
-            <option value="Teorías" <?php echo $post['categoria'] === 'Teorías' ? 'selected' : ''; ?>>Teorías</option>
-            <option value="Multiverso" <?php echo $post['categoria'] === 'Multiverso' ? 'selected' : ''; ?>>Multiverso</option>
-            <option value="Misterios" <?php echo $post['categoria'] === 'Misterios' ? 'selected' : ''; ?>>Misterios</option>
-            <option value="Ciencia" <?php echo $post['categoria'] === 'Ciencia' ? 'selected' : ''; ?>>Ciencia</option>
-            <option value="Investigación" <?php echo $post['categoria'] === 'Investigación' ? 'selected' : ''; ?>>Investigación</option>
+        <label for="tematica_id">Temática:</label>
+        <select id="tematica_id" name="tematica_id" required>
+            <?php while ($tem = mysqli_fetch_assoc($res_tem)): ?>
+                <option value="<?php echo (int)$tem['id']; ?>" <?php echo (int)$post['tematica_id'] === (int)$tem['id'] ? 'selected' : ''; ?>>
+                    <?php echo e($tem['nombre']); ?>
+                </option>
+            <?php endwhile; ?>
         </select>
     </div>
 
@@ -97,4 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <a href="ver_post.php?id=<?php echo $id_post; ?>" class="btn btn-secundario">Cancelar</a>
 </form>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php
+mysqli_stmt_close($stmt_tem);
+require_once 'includes/footer.php';
+?>
