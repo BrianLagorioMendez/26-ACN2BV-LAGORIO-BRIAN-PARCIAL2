@@ -8,25 +8,29 @@ if (isset($_SESSION['usuario_id'])) {
 
 $errores = [];
 $email_recordado = $_COOKIE['remember_user'] ?? '';
+$email_ingresado = $email_recordado;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     $recordar = isset($_POST['recordar']);
+    $email_ingresado = $email;
 
     if (empty($email) || empty($password)) {
         $errores[] = "Complete correo y contraseña.";
     } else {
-        $sql = "SELECT id, nombre, email, password, rol FROM usuarios WHERE email = ?";
+        $sql = "SELECT id, nombre, email, password, rol, baneado FROM usuarios WHERE email = ?";
         $stmt = mysqli_prepare($conexion, $sql);
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $res = mysqli_stmt_get_result($stmt);
 
         if ($user = mysqli_fetch_assoc($res)) {
-            if (password_verify($password, $user['password'])) {
+            if ((int)$user['baneado'] === 1) {
+                $errores[] = "Esta cuenta se encuentra suspendida por un administrador.";
+            } elseif (password_verify($password, $user['password'])) {
                 session_regenerate_id(true);
-                $_SESSION['usuario_id'] = $user['id'];
+                $_SESSION['usuario_id'] = (int)$user['id'];
                 $_SESSION['usuario_nombre'] = $user['nombre'];
                 $_SESSION['usuario_email'] = $user['email'];
                 $_SESSION['usuario_rol'] = $user['rol'] ?? 'user';
@@ -66,7 +70,7 @@ require_once 'includes/nav.php';
 <form action="login.php" method="POST" class="formulario">
     <div class="campo">
         <label for="email">Correo Electrónico:</label>
-        <input type="email" id="email" name="email" value="<?php echo e($email_recordado); ?>" required>
+        <input type="email" id="email" name="email" value="<?php echo e($email_ingresado); ?>" required>
     </div>
     <div class="campo">
         <label for="password">Contraseña:</label>
@@ -74,7 +78,7 @@ require_once 'includes/nav.php';
     </div>
     <div class="campo campo-checkbox">
         <label>
-            <input type="checkbox" name="recordar" <?php echo !empty($email_recordado) ? 'checked' : ''; ?>> 
+            <input type="checkbox" name="recordar" <?php echo !empty($email_recordado) ? 'checked' : ''; ?>>
             Recordar mi correo electrónico
         </label>
     </div>

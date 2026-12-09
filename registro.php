@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($nombre) || empty($email) || empty($password)) {
         $errores[] = "Todos los campos son obligatorios.";
+    } elseif (strlen($nombre) < 3) {
+        $errores[] = "El nombre de usuario debe tener al menos 3 caracteres.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errores[] = "El correo electrónico no es válido.";
     } elseif (strlen($password) < 6) {
@@ -27,21 +29,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errores)) {
-        $sql_check = "SELECT id FROM usuarios WHERE email = ?";
+        $sql_check = "SELECT id FROM usuarios WHERE email = ? OR nombre = ?";
         $stmt_check = mysqli_prepare($conexion, $sql_check);
-        mysqli_stmt_bind_param($stmt_check, "s", $email);
+        mysqli_stmt_bind_param($stmt_check, "ss", $email, $nombre);
         mysqli_stmt_execute($stmt_check);
         mysqli_stmt_store_result($stmt_check);
 
         if (mysqli_stmt_num_rows($stmt_check) > 0) {
-            $errores[] = "El correo ya pertenece a un usuario registrado.";
+            $errores[] = "El nombre de usuario o correo electrónico ya está registrado.";
         }
         mysqli_stmt_close($stmt_check);
     }
 
     if (empty($errores)) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $sql_insert = "INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)";
+        $sql_insert = "INSERT INTO usuarios (nombre, email, password, rol, baneado) VALUES (?, ?, ?, 'user', 0)";
         $stmt_insert = mysqli_prepare($conexion, $sql_insert);
         mysqli_stmt_bind_param($stmt_insert, "sss", $nombre, $email, $hash);
 
@@ -51,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['flash_tipo'] = "exito";
             header("Location: login.php");
             exit();
+        } else {
+            $errores[] = "No se pudo completar el registro. Intentá nuevamente.";
         }
         mysqli_stmt_close($stmt_insert);
     }
@@ -70,7 +74,7 @@ require_once 'includes/nav.php';
 
 <form action="registro.php" method="POST" class="formulario">
     <div class="campo">
-        <label for="nombre">Nombre Completo:</label>
+        <label for="nombre">Nombre de Usuario:</label>
         <input type="text" id="nombre" name="nombre" value="<?php echo e($nombre); ?>" required>
     </div>
     <div class="campo">
@@ -78,7 +82,7 @@ require_once 'includes/nav.php';
         <input type="email" id="email" name="email" value="<?php echo e($email); ?>" required>
     </div>
     <div class="campo">
-        <label for="password">Contraseña:</label>
+        <label for="password">Contraseña (mínimo 6 caracteres):</label>
         <input type="password" id="password" name="password" required>
     </div>
     <div class="campo">
